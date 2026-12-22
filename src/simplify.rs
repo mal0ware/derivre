@@ -475,7 +475,9 @@ impl ExprSet {
                         .map(|b| self.digits[(b - b'0') as usize])
                         .collect::<Vec<_>>();
                     let zero = self.mk_byte(self.digits[0]);
-                    let zeros = self.mk_repeat(zero, 0, u32::MAX);
+                    // remainder == divisor means no digit has been read yet (a bare "."),
+                    // so at least one zero is needed to make a number
+                    let zeros = self.mk_repeat(zero, u32::from(remainder == divisor), u32::MAX);
                     self.mk_byte_concat(&mapped, zeros)
                 } else {
                     self.mk(Expr::RemainderIs {

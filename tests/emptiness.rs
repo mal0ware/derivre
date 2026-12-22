@@ -376,6 +376,20 @@ fn test_multiple_of_fractional_forced_digits_and_trailing_dot() {
         let mut rx = r.to_regex(id);
         let multiple = if d == 25 && scale == 1 { "5." } else { "1." };
         assert!(rx.is_match(multiple), "{multiple} for {d}e-{scale}");
+        // a dot with no digit on either side is not a number
+        assert!(!rx.is_match("."), ". for {d}e-{scale}");
+    }
+
+    // when the one digit after the dot is forced, "x." and "x.0" are the same value,
+    // but a bare dot still has to be rejected
+    for (d, scale) in [(25, 1), (10, 1)] {
+        let mut r = RegexBuilder::new();
+        let id = r.mk(&RegexAst::MultipleOf(d, scale)).unwrap();
+        let mut rx = r.to_regex(id);
+        assert!(!rx.is_match("."), ". for {d}e-{scale}");
+        assert!(rx.is_match(".0"), ".0 for {d}e-{scale}");
+        assert!(rx.is_match("5."), "5. for {d}e-{scale}");
+        assert!(rx.is_match("5.0"), "5.0 for {d}e-{scale}");
     }
 }
 
@@ -435,4 +449,17 @@ fn test_remainder_is_relevance_fractional() {
     remainder_is_empty(2125, 3, r"2\.11[0-9]*");
     // 2.13x can never be a multiple of 2.125
     remainder_is_empty(2125, 3, r"2\.13[0-9]*");
+}
+
+#[test]
+fn test_multiple_of_bare_dot_is_never_a_number() {
+    for d in 1..=300 {
+        for scale in 0..=4 {
+            let mut r = RegexBuilder::new();
+            let id = r.mk(&RegexAst::MultipleOf(d, scale)).unwrap();
+            let mut rx = r.to_regex(id);
+            assert!(!rx.is_match("."), ". for {d}e-{scale}");
+            assert!(!rx.is_match(""), "empty for {d}e-{scale}");
+        }
+    }
 }
